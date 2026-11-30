@@ -2,8 +2,6 @@
 __pycache__/
 *.py[cod]
 examples/multiple_change_point_model/test_trace.pdf
-# Original Cpt Fortran implementation by Peter J. Green
-# Download separately from https://people.maths.bris.ac.uk/~mapjg/Cpt/
 /plots/multiple_change_point_model_plots/green_original_code/Cpt/
 /examples/gclm/simulation_study/runs/*
 !/examples/gclm/simulation_study/runs/.gitkeep
@@ -14,4 +12,7 @@ examples/multiple_change_point_model/test_trace.pdf
 /examples/gclm/protein_data/remove_protein/runs/*
 !/examples/gclm/protein_data/remove_protein/runs/.gitkeep
 /examples/gclm/protein_data/parallel_chains/runs
+!/examples/gclm/protein_data/parallel_chains/runs/.gitkeep
 /plots/gclm/protein_data/parallel_chains
+/examples/gclm/protein_data/remove_protein/parallel_likelihood_informed/runs/*
+!/examples/gclm/protein_data/remove_protein/parallel_likelihood_informed/runs/.gitkeep

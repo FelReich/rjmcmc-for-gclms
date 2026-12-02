@@ -130,8 +130,10 @@ def main():
         writer.writerows(rows)
     if not args.csv_only:
         plot_trace(traces[0], HERE / "trace_plots.pdf")
+        plot_trace(traces[2], HERE / "trace_plots_chain_3.pdf")
+        plot_trace(traces[3], HERE / "trace_plots_chain_4.pdf")
     print(f"Saved {HERE / 'overview.csv'}" +
-          ("" if args.csv_only else f" and {HERE / 'trace_plots.pdf'}"),
+          ("" if args.csv_only else f" and {HERE / 'trace_plots.pdf'}, {HERE / 'trace_plots_chain_3.pdf'}, {HERE / 'trace_plots_chain_4.pdf'}"),
           flush=True)
 
 

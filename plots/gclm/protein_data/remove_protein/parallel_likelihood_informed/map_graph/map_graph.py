@@ -1,6 +1,6 @@
-"""Plot the MAP graph across all retained cold draws from five populations."""
+"""Plot the MAP graph from the last 250,000 cold draws of five populations."""
 
-from collections import Counter
+from collections import Counter, deque
 from pathlib import Path
 
 import matplotlib
@@ -19,11 +19,12 @@ RUNS = PROTEIN_DATA / "parallel_likelihood_informed/runs"
 DATA = PROTEIN_DATA / "preprocessed_remove_protein.csv"
 OUTPUT = HERE / "map_graph.pdf"
 N_CHAINS = 5
+LAST_DRAWS = 250_000
 EXPERIMENT_ID = "simple_li_remove_raf_parallel_tempering"
 
 
 def map_graph(p):
-    """Count complete graph identities across all five retained cold chains."""
+    """Count complete graph identities in each cold chain's final window."""
     counts = Counter()
     total = 0
     draws_per_chain = None
@@ -35,6 +36,7 @@ def map_graph(p):
         path = RUNS / f"chain_{chain_number:02d}" / "cold_chain.csv.gz"
         chain_draws = 0
         previous_iteration = None
+        recent = deque(maxlen=LAST_DRAWS)
         for chunk in pd.read_csv(
             path, usecols=columns, dtype={"graph_bitmask": str}, chunksize=50_000,
         ):
@@ -52,15 +54,16 @@ def map_graph(p):
             previous_iteration = int(iterations[-1])
             # Ten vertices have 90 possible directed edges; their bitmasks
             # exceed int64, so count them as Python integers.
-            counts.update(int(mask) for mask in chunk["graph_bitmask"])
+            recent.extend(int(mask) for mask in chunk["graph_bitmask"])
             chain_draws += len(chunk)
-        if not chain_draws:
-            raise ValueError(f"No retained draws in {path}")
+        if chain_draws < LAST_DRAWS:
+            raise ValueError(f"{path} has fewer than {LAST_DRAWS:,} retained draws")
         if draws_per_chain is None:
             draws_per_chain = chain_draws
         elif chain_draws != draws_per_chain:
             raise ValueError("The five cold chains have different retained lengths")
-        total += chain_draws
+        counts.update(recent)
+        total += len(recent)
 
     bitmask, visits = max(counts.items(), key=lambda item: (item[1], -item[0]))
     if bitmask < 0 or bitmask >= 1 << (p * (p - 1)):
@@ -105,8 +108,8 @@ def main():
     figure.savefig(OUTPUT, bbox_inches="tight")
     plt.close(figure)
 
-    print(f"Pooled {N_CHAINS} cold chains: {total:,} retained draws "
-          f"({draws_per_chain:,} per chain).")
+    print(f"Pooled the last {LAST_DRAWS:,} of {draws_per_chain:,} retained "
+          f"draws from each of {N_CHAINS} cold chains ({total:,} analyzed).")
     print(f"MAP edges: {[(protein_names[i], protein_names[j]) for i, j in edges]}")
     print(f"Estimated posterior probability: {visits:,}/{total:,} "
           f"= {visits / total:.6%}")

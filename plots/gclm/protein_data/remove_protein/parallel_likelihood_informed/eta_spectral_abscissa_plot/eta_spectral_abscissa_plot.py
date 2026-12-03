@@ -95,7 +95,7 @@ def plot_trace(values, chain_number):
         axis.set_ylabel(ylabel)
         axis.grid(alpha=0.2)
     axes[-1].set_xlim(0, len(x))
-    axes[-1].set_xlabel("Iteration within final 250,000 retained draws")
+    axes[-1].set_xlabel("Retained iteration after burn-in")
     output = HERE / f"trace_chain_{chain_number}.pdf"
     figure.savefig(output, dpi=180)
     plt.close(figure)

@@ -16,3 +16,6 @@ examples/multiple_change_point_model/test_trace.pdf
 /plots/gclm/protein_data/parallel_chains
 /examples/gclm/protein_data/remove_protein/parallel_likelihood_informed/runs/*
 !/examples/gclm/protein_data/remove_protein/parallel_likelihood_informed/runs/.gitkeep
+/examples/gclm/protein_data/test
+/plots/gclm/protein_data/remove_protein/random
+/further_analysis

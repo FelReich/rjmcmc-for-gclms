@@ -83,17 +83,23 @@ def true_model_prior_probabilities(case):
 def read_chain(path, case, chain_number, seed):
     if not path.is_file():
         raise FileNotFoundError(f"Missing completed chain: {path}")
-    with path.open(newline="", encoding="utf-8") as file:
-        first = next(csv.DictReader(file), None)
-    if first is None or (first["configuration_id"], first["chain_number"],
-                         first["chain_seed"]) != (case.id, str(chain_number), str(seed)):
-        raise ValueError(f"Chain metadata do not match settings: {path}")
-
     totals = empty_totals()
     trace = {name: [] for name in QUANTITIES}
     true_k = len(case.generating_model.ordered_edges)
     bitmask = true_graph_bitmask(case)
-    for chunk in pd.read_csv(path, usecols=READ_COLUMNS, chunksize=100_000):
+    metadata_columns = ["configuration_id", "chain_number", "chain_seed",
+                        "dataset_seed", "iteration"]
+    for chunk in pd.read_csv(path, usecols=READ_COLUMNS + metadata_columns,
+                             chunksize=100_000):
+        expected_iterations = case.burn_in + 1 + case.thinning * np.arange(
+            totals["draws"], totals["draws"] + len(chunk)
+        )
+        if (not (chunk["configuration_id"] == case.id).all()
+                or not (chunk["chain_number"] == chain_number).all()
+                or not (chunk["chain_seed"] == seed).all()
+                or not (chunk["dataset_seed"] == case.generating_model.dataset_seed).all()
+                or not np.array_equal(chunk["iteration"].to_numpy(), expected_iterations)):
+            raise ValueError(f"Chain metadata or iterations do not match settings: {path}")
         values = chunk[list(QUANTITIES)].to_numpy(dtype=float)
         if not np.isfinite(values).all():
             raise ValueError(f"Non-finite trace value in {path}")

@@ -45,13 +45,24 @@ def load_chain():
     ):
         raise ValueError(f"Chain metadata do not match the baseline settings: {CHAIN}")
     data = pd.read_csv(
-        CHAIN, usecols=["iteration", "k", "eta", "log_likelihood", "graph_bitmask"]
+        CHAIN, usecols=[
+            "iteration", "k", "eta", "log_likelihood", "graph_bitmask",
+            "configuration_id", "chain_number", "chain_seed", "dataset_seed",
+            "adaptive_margin", "cycle_moves",
+        ]
     )
     expected = CASE.iterations - CASE.burn_in
     if len(data) != expected or not np.array_equal(
         data["iteration"].to_numpy(), np.arange(CASE.burn_in + 1, CASE.iterations + 1)
     ):
         raise ValueError("Chain 1 has missing or misordered retained draws")
+    if (not (data["configuration_id"] == CASE.id).all()
+            or not (data["chain_number"] == 1).all()
+            or not (data["chain_seed"] == CASE.chain_seeds[0]).all()
+            or not (data["dataset_seed"] == CASE.generating_model.dataset_seed).all()
+            or not (data["adaptive_margin"] == 0).all()
+            or not (data["cycle_moves"] == 0).all()):
+        raise ValueError(f"Chain metadata do not match the baseline settings: {CHAIN}")
     if not np.isfinite(data[["eta", "log_likelihood"]].to_numpy()).all():
         raise ValueError("Chain 1 has non-finite trace values")
     return data

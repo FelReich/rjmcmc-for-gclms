@@ -37,19 +37,6 @@ PAIR_EDGES = ((1, 3), (3, 1))  # Zero-based: 2->4 and 4->2.
 CHUNK_SIZE = 50_000
 
 
-def check_chain(path, number, seed):
-    """Confirm that a file belongs to the intended independent simulation."""
-    with path.open(newline="", encoding="utf-8") as file:
-        first = next(csv.DictReader(file))
-    expected = (CASE.id, str(number), str(seed),
-                str(CASE.generating_model.dataset_seed))
-    actual = tuple(first[name] for name in (
-        "configuration_id", "chain_number", "chain_seed", "dataset_seed"
-    ))
-    if actual != expected:
-        raise ValueError(f"Chain metadata disagree in {path}: {actual}")
-
-
 def summarize_chains():
     """Stream the matrices, accumulating graph-conditional covariance sums."""
     p = CASE.generating_model.p
@@ -67,16 +54,27 @@ def summarize_chains():
 
     for number, seed in enumerate(CASE.chain_seeds, start=1):
         path = RUNS / f"chain_{number:02d}.csv"
-        check_chain(path, number, seed)
-        columns = ["iteration", "graph_bitmask", *sigma_columns]
+        columns = [
+            "iteration", "graph_bitmask", *sigma_columns,
+            "configuration_id", "chain_number", "chain_seed", "dataset_seed",
+            "adaptive_margin", "cycle_moves",
+        ]
         if number == 1:
             columns += m_columns
         offset = 0
         for chunk in pd.read_csv(path, usecols=columns, chunksize=CHUNK_SIZE):
             size = len(chunk)
-            expected_iterations = CASE.burn_in + 1 + np.arange(offset, offset + size)
-            if not np.array_equal(chunk["iteration"].to_numpy(), expected_iterations):
-                raise ValueError(f"Retained iterations are not consecutive in {path}")
+            expected_iterations = CASE.burn_in + 1 + CASE.thinning * np.arange(
+                offset, offset + size
+            )
+            if (not (chunk["configuration_id"] == CASE.id).all()
+                    or not (chunk["chain_number"] == number).all()
+                    or not (chunk["chain_seed"] == seed).all()
+                    or not (chunk["dataset_seed"] == CASE.generating_model.dataset_seed).all()
+                    or not (chunk["adaptive_margin"] == 0).all()
+                    or not (chunk["cycle_moves"] == 0).all()
+                    or not np.array_equal(chunk["iteration"].to_numpy(), expected_iterations)):
+                raise ValueError(f"Chain metadata or iterations do not match settings: {path}")
             sigma = chunk[sigma_columns].to_numpy(dtype=float)
             if not np.isfinite(sigma).all():
                 raise ValueError(f"Nonfinite covariance in {path}")
@@ -112,7 +110,8 @@ def summarize_chains():
                     window_draws += right - left
             offset += size
 
-        if offset != (CASE.iterations - CASE.burn_in) // CASE.thinning:
+        expected = (CASE.iterations - CASE.burn_in + CASE.thinning - 1) // CASE.thinning
+        if offset != expected:
             raise ValueError(f"Incomplete retained chain in {path}: {offset} draws")
         posterior_draws += offset
         print(f"Read chain {number}/{len(CASE.chain_seeds)}", flush=True)

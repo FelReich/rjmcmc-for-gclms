@@ -22,7 +22,8 @@ CASE = get_simulation_case("G8_n800_lambda5_simple_base")
 RUNS = CODE_ROOT / "examples/gclm/simulation_study/runs" / CASE.id
 OUTPUT = Path(__file__).with_suffix(".pdf")
 COLUMNS = [
-    "configuration_id", "chain_number", "chain_seed", "eta",
+    "configuration_id", "chain_number", "chain_seed", "dataset_seed",
+    "iteration", "eta",
     "edge_1_4", "edge_4_1",  # Zero-based: 2->5 and 5->2.
 ]
 
@@ -35,10 +36,15 @@ def conditional_samples():
         path = RUNS / f"chain_{chain_number:02d}.csv"
         draws = 0
         for chunk in pd.read_csv(path, usecols=COLUMNS, chunksize=100_000):
+            expected_iterations = CASE.burn_in + 1 + CASE.thinning * np.arange(
+                draws, draws + len(chunk)
+            )
             if (not (chunk["configuration_id"] == CASE.id).all()
                     or not (chunk["chain_number"] == chain_number).all()
-                    or not (chunk["chain_seed"] == seed).all()):
-                raise ValueError(f"Chain metadata do not match settings: {path}")
+                    or not (chunk["chain_seed"] == seed).all()
+                    or not (chunk["dataset_seed"] == CASE.generating_model.dataset_seed).all()
+                    or not np.array_equal(chunk["iteration"].to_numpy(), expected_iterations)):
+                raise ValueError(f"Chain metadata or iterations do not match settings: {path}")
             edges = chunk[["edge_1_4", "edge_4_1"]].to_numpy(dtype=bool)
             if np.any(edges[:, 0] & edges[:, 1]):
                 raise ValueError(f"Reciprocal 2-5 pair in a simple graph: {path}")

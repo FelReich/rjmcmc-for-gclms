@@ -23,8 +23,8 @@ CHAIN_NUMBER = 1
 INPUT = (CODE_ROOT / "examples/gclm/simulation_study/runs" / CASE.id
          / f"chain_{CHAIN_NUMBER:02d}.csv")
 OUTPUT = Path(__file__).with_suffix(".pdf")
-COLUMNS = ["configuration_id", "chain_number", "chain_seed", "iteration",
-           "phi_H", "eta", "stability_shift"]
+COLUMNS = ["configuration_id", "chain_number", "chain_seed", "dataset_seed",
+           "iteration", "phi_H", "eta", "stability_shift"]
 
 
 def main():
@@ -34,7 +34,8 @@ def main():
         raise ValueError(f"{INPUT} has {len(data)} draws; expected {expected}")
     if (not (data["configuration_id"] == CASE.id).all()
             or not (data["chain_number"] == CHAIN_NUMBER).all()
-            or not (data["chain_seed"] == CASE.chain_seeds[CHAIN_NUMBER - 1]).all()):
+            or not (data["chain_seed"] == CASE.chain_seeds[CHAIN_NUMBER - 1]).all()
+            or not (data["dataset_seed"] == CASE.generating_model.dataset_seed).all()):
         raise ValueError(f"Chain metadata do not match settings: {INPUT}")
     iterations = data["iteration"].to_numpy(dtype=np.int64)
     if not np.array_equal(iterations, np.arange(CASE.burn_in + 1,

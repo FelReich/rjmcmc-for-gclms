@@ -44,21 +44,23 @@ def summarize_case(case):
 
     for chain_number, seed in enumerate(case.chain_seeds, start=1):
         path = RUNS / case.id / f"chain_{chain_number:02d}.csv"
-        with path.open(newline="", encoding="utf-8") as file:
-            first = next(csv.DictReader(file), None)
-        if first is None or (
-            first["configuration_id"], first["chain_number"],
-            first["chain_seed"], first["dataset_seed"],
-            first["adaptive_margin"], first["cycle_moves"],
-        ) != (
-            case.id, str(chain_number), str(seed),
-            str(case.generating_model.dataset_seed), "0", "0",
-        ):
-            raise ValueError(f"Chain metadata do not match the baseline case: {path}")
-
         chain_draws = 0
-        for chunk in pd.read_csv(path, usecols=["graph_bitmask", *matrix_columns],
-                                 chunksize=100_000):
+        metadata_columns = ["configuration_id", "chain_number", "chain_seed",
+                            "dataset_seed", "adaptive_margin", "cycle_moves",
+                            "iteration"]
+        for chunk in pd.read_csv(path, usecols=["graph_bitmask", *matrix_columns,
+                                              *metadata_columns], chunksize=100_000):
+            expected_iterations = case.burn_in + 1 + case.thinning * np.arange(
+                chain_draws, chain_draws + len(chunk)
+            )
+            if (not (chunk["configuration_id"] == case.id).all()
+                    or not (chunk["chain_number"] == chain_number).all()
+                    or not (chunk["chain_seed"] == seed).all()
+                    or not (chunk["dataset_seed"] == case.generating_model.dataset_seed).all()
+                    or not (chunk["adaptive_margin"] == 0).all()
+                    or not (chunk["cycle_moves"] == 0).all()
+                    or not np.array_equal(chunk["iteration"].to_numpy(), expected_iterations)):
+                raise ValueError(f"Chain metadata or iterations do not match settings: {path}")
             matrices = chunk[matrix_columns].to_numpy(dtype=float)
             if not np.isfinite(matrices).all():
                 raise ValueError(f"Non-finite drift matrix in {path}")

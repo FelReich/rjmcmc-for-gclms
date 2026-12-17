@@ -207,16 +207,7 @@ class BaseRJMCMC:
 
     @staticmethod
     def two_way_anova(chains, statistic, models=None, burn_in=0, model_index=None):
-        """Brooks-Giudici variance comparisons for multiple state histories.
-
-        Each entry in chains is a history as returned by run(), including its
-        initial state. burn_in counts updates, so the retained states start at
-        index burn_in + 1. statistic must have the same meaning in every model.
-        By default, the model identifier is state.k. Ratios are direct quotients
-        of the paired variance estimates, not square roots.
-        The result exposes selected_models and visit_counts[i][k] = K(i,k),
-        with chains numbered from 1 and counts taken after burn-in.
-        """
+        """Brooks-Giudici variance comparisons for multiple state histories."""
         if not callable(statistic):
             raise TypeError("statistic must be a scalar function of state")
         if model_index is not None and not callable(model_index):

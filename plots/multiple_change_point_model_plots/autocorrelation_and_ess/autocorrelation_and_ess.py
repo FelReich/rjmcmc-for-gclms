@@ -19,27 +19,29 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 
 def autocorrelation_and_ess(values):
-    """Compute FFT-based ACF and single-chain initial-monotone-sequence ESS."""
+    """Compute the FFT-based ACF and single-chain ESS.
+
+    References
+    ----------
+    Smith, J. O. (2007). Mathematics of the Discrete Fourier
+    Transform (DFT), with Audio Applications, 2nd ed.
+    Section "Correlation Analysis".
+    https://www.dsprelated.com/freebooks/mdft/Correlation_Analysis.html
+
+    Geyer, C. J. (1992). Practical Markov Chain Monte Carlo.
+    Statistical Science, 7(4), 473-483, Section 3.3.
+    https://doi.org/10.1214/ss/1177011137
+    """
     centered = np.asarray(values, dtype=float) - np.mean(values)
     n = len(centered)
     if n < 2 or not np.all(np.isfinite(centered)) or not np.any(centered):
         raise ValueError("ESS requires at least two finite, nonconstant draws")
 
-    # Julius O. Smith III, Mathematics of the Discrete Fourier Transform
-    # (DFT), with Audio Applications, 2nd ed. (2007), "Correlation Analysis":
-    # https://www.dsprelated.com/freebooks/mdft/Correlation_Analysis.html
-    # Inverse FFT of |FFT|^2 gives autocorrelation. Zero-padding to at least
-    # 2*n-1 entries prevents circular wrap-around, giving the usual linear ACF.
     fft_length = 1 << (2 * n - 1).bit_length()
     spectrum = np.fft.rfft(centered, n=fft_length)
     products = np.fft.irfft(spectrum * spectrum.conj(), n=fft_length)[:n]
     acf = products / products[0]
 
-    # Geyer, "Practical Markov Chain Monte Carlo," Statistical Science 7(4),
-    # 473-483 (1992), Section 3.3. Pair adjacent lags starting at 0, discard
-    # pairs from the first nonpositive one onward, and make retained pair sums
-    # nonincreasing. This is the initial monotone sequence (IMS) estimator.
-    # https://www2.stat.duke.edu/~sschmid/Courses/Stat376/Papers/GeyerStatSci1992.pdf
     pairs = acf[0:2 * (n // 2):2] + acf[1:2 * (n // 2):2]
     nonpositive = np.flatnonzero(pairs <= 0)
     stop = int(nonpositive[0]) if len(nonpositive) else len(pairs)

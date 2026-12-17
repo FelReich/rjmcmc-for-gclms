@@ -4,7 +4,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import BaseRJMCMC, baseline_chains  # noqa: E402
+from common import baseline_chains  # noqa: E402
+from examples.multiple_change_point_model.diagnostics import two_way_anova  # noqa: E402
 
 
 def main():
@@ -14,7 +15,7 @@ def main():
         # two_way_anova expects an initial state and then discards it.
         histories.append([states[0]] + states)
 
-    result_1_8 = BaseRJMCMC.two_way_anova(
+    result_1_8 = two_way_anova(
         histories, lambda state: state.H, models=range(1, 9)
     )
     means = result_1_8["means"]
@@ -26,7 +27,7 @@ def main():
 
     print(f"{'Models':<8} {'B_m':>10} {'B_mW_c':>10} {'B_m/B_mW_c':>12}")
     for upper in (6, 7):
-        result = BaseRJMCMC.two_way_anova(
+        result = two_way_anova(
             histories, lambda state: state.H, models=range(1, upper + 1)
         )
         ratio = result["ratios"]["B_m_over_B_m_W_c"]

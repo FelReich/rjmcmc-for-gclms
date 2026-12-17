@@ -8,7 +8,8 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from common import BaseRJMCMC, baseline_chains, style  # noqa: E402
+from common import baseline_chains, style  # noqa: E402
+from examples.multiple_change_point_model.diagnostics import two_way_anova  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 
@@ -119,7 +120,7 @@ def main():
             "B_m_over_B_m_W_c": "",
         }
         if not missing:
-            result = BaseRJMCMC.two_way_anova(
+            result = two_way_anova(
                 histories(chains, n), h_statistic, models=fixed_models
             )
             for key in ("V_hat", "W_c", "W_m", "W_m_W_c", "B_m", "B_m_W_c"):
@@ -137,7 +138,7 @@ def main():
                    for draw in draws) / all_draws_n
 
     fixed_h = plotted[-1][1]
-    fixed_k = BaseRJMCMC.two_way_anova(
+    fixed_k = two_way_anova(
         final_histories, k_statistic, models=fixed_models
     )
     rows = final_rows(fixed_h, "H", "fixed_progression", all_final_observed,

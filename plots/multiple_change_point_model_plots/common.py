@@ -19,6 +19,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 from examples.multiple_change_point_model.multiple_change_point_model import (  # noqa: E402
     END_DAY, State,
 )
+from examples.multiple_change_point_model.diagnostics import trace_plot  # noqa: E402
 from rjmcmc.rjmcmc import BaseRJMCMC  # noqa: E402
 
 
@@ -115,16 +116,16 @@ def style():
 
 
 def saved_trace_plot(draws, statistic=None, label=None):
-    """Reuse BaseRJMCMC.trace_plot and number retained draws from 1.
+    """Reuse the change-point trace plot and number retained draws from 1.
 
-    The base method expects an initial state preceding its recorded updates.
+    The plot function expects an initial state preceding its recorded updates.
     A duplicate first retained state is supplied only as that synthetic initial
     state and removed from the displayed line immediately afterward.
     """
     reader = BaseRJMCMC({"stored": object()}, {"stored": 1.0})
     reader.states = [draws[0].state] + [draw.state for draw in draws]
     reader.move_outcomes = [("stored", True)] * len(draws)
-    figure = reader.trace_plot(statistic=statistic, label=label)
+    figure = trace_plot(reader, statistic=statistic, label=label)
     axis = figure.axes[0]
     line = axis.lines[0]
     line.set_data(np.arange(1, len(draws) + 1), line.get_ydata()[1:])

@@ -18,3 +18,13 @@ The Cpt source is not included in this repository. To reproduce the comparison:
 The script writes `posterior_k_green.pdf`, `posterior_k.csv`, `k_samples.csv`, `cpt_run.log`, and `run_info.json` in this directory. It uses 4,000 burn-in sweeps and retains 40,000 subsequent samples.
 
 The Cpt source is Peter J. Green's third-party work. The Python comparison script and generated outputs are part of this repository.
+
+On modern 64-bit systems, the original random number generator may fail due to an integer-size mismatch between C and Fortran. If this occurs, replace 
+```c
+unsigned long *i;
+```
+with 
+```c
+unsigned int *i;
+``` 
+in line 111 of `Cpt/sd.c` and rerun the script.

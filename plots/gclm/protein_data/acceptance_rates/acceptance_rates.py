@@ -1,8 +1,9 @@
 """Write per-move acceptance rates for the five saved protein-data cases.
 
-Rates use only the 500,000 retained iterations of each chain. For parallel
-tempering, count local proposals at beta=1; accepted swaps are separate events
-and are not included in these move acceptance rates.
+Rates use the 500,000 retained iterations of each chain, except that the
+parallel-tempered case uses only its final 250,000 retained iterations. For
+parallel tempering, count local proposals at beta=1 (accepted swaps are not 
+included in these move acceptance rates).
 """
 
 import argparse
@@ -20,6 +21,7 @@ PROTEIN = CODE_ROOT / "examples/gclm/protein_data"
 N_CHAINS = 5
 FIRST_ITERATION = 500_001
 RETAINED_DRAWS = 500_000
+PARALLEL_LAST_DRAWS = 250_000
 BASE_MOVES = ("mean", "contrast", "margin", "coefficient", "reversal",
               "birth", "death")
 CYCLE_MOVES = ("cycle_birth", "cycle_death")
@@ -79,21 +81,29 @@ def count_standard(path, moves):
 
 
 def count_parallel(path, moves):
-    """Read retained beta=1 local-move counts from the saved run summary."""
+    """Count beta=1 local moves in the final retained window."""
     counts = {move: [0, 0] for move in moves}
-    found = set()
-    summary = path.with_name("move_acceptance.csv")
-    with summary.open(newline="", encoding="utf-8") as file:
-        for row in csv.DictReader(file):
-            if row["period"] != "retained" or row["temperature_slot"] != "1":
-                continue
-            move = row["move_type"]
-            if move not in counts or move in found or float(row["beta"]) != 1.0:
-                raise ValueError(f"Invalid cold-move summary row: {summary}")
-            counts[move] = [int(row["proposed"]), int(row["accepted"])]
-            found.add(move)
-    if found != set(moves):
-        raise ValueError(f"Incomplete cold-move summary: {summary}")
+    discarded = RETAINED_DRAWS - PARALLEL_LAST_DRAWS
+    next_iteration = FIRST_ITERATION + discarded
+    for chunk in pd.read_csv(
+        path, usecols=["iteration", "cold_local_move", "cold_local_accepted"],
+        skiprows=range(1, discarded + 1), chunksize=100_000,
+    ):
+        iterations = chunk["iteration"].to_numpy(dtype=np.int64)
+        if not np.array_equal(
+            iterations, np.arange(next_iteration, next_iteration + len(chunk))
+        ):
+            raise ValueError(f"Nonconsecutive retained iterations: {path}")
+        next_iteration += len(chunk)
+        if not chunk["cold_local_move"].isin(moves).all():
+            raise ValueError(f"Unexpected cold local move type: {path}")
+        if not chunk["cold_local_accepted"].isin((0, 1)).all():
+            raise ValueError(f"Invalid cold local acceptance indicator: {path}")
+        for move, group in chunk.groupby("cold_local_move"):
+            counts[move][0] += len(group)
+            counts[move][1] += int(group["cold_local_accepted"].sum())
+    if next_iteration != FIRST_ITERATION + RETAINED_DRAWS:
+        raise ValueError(f"Expected {PARALLEL_LAST_DRAWS} final retained draws: {path}")
     return counts
 
 
@@ -125,8 +135,10 @@ def process_case(case):
         counts = (count_parallel(path, moves)
                   if case == "simple_li_remove_protein_parallel_chains"
                   else count_standard(path, moves))
-        if sum(counts[move][0] for move in moves) != RETAINED_DRAWS:
-            raise ValueError(f"Expected {RETAINED_DRAWS} retained proposals: {path}")
+        expected = (PARALLEL_LAST_DRAWS if case == "simple_li_remove_protein_parallel_chains"
+                    else RETAINED_DRAWS)
+        if sum(counts[move][0] for move in moves) != expected:
+            raise ValueError(f"Expected {expected} retained proposals: {path}")
         for move in moves:
             proposed, accepted = counts[move]
             if not 0 <= accepted <= proposed:

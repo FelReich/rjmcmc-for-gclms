@@ -108,7 +108,6 @@ python3 plots/gclm/simulation_study/overview/overview.py
 
 Both scripts accept `--case CASE_ID` to run or evaluate one of the configurations listed in the table.
 The runner does not overwrite completed chain files, so these must first be moved or removed to reproduce the corresponding runs from scratch.
-Alternatively, use `--resume` to verify and skip completed chains.
 
 For each configuration, the evaluation script generates an `overview.csv` containing numerical summaries for the five individual chains and the pooled chains, as well as a `trace_plots.pdf` containing the trace plots of the first chain.
 Both files are saved in `plots/gclm/simulation_study/overview/<case-id>/`.

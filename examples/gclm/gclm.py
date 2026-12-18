@@ -32,12 +32,7 @@ class DriftCalculation:
 
 
 class GCLMCalculations:
-    """Precompute data summaries and evaluate a GCLM state with C = 2 I_p.
-
-    The log-likelihood omits the state-independent term -np log(2*pi)/2.
-    Use proposed=True for a candidate drift, then call finish_proposal with
-    the returned state to promote or discard its cached calculation.
-    """
+    """Precompute data summaries and evaluate a GCLM state with C = 2 I_p."""
 
     def __init__(self, observations, residual_tolerance=1e-8):
         y = np.asarray(observations, dtype=float)

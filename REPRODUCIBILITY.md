@@ -8,6 +8,8 @@ For the required Python dependencies and general instructions, see [README.md](R
 As noted there, the generated GCLM chain files are not included in the repository and must therefore be regenerated before executing the corresponding evaluation scripts.
 Also, note that some of the experiment scripts check whether the corresponding chain files already exist and do not rerun the sampler if this is the case.
 To rerun these experiments from scratch, the existing chain files must first be moved or removed.
+Finally, we emphasize that although random seeds are fixed throughout the numerical experiments, exact reproduction of the MCMC trajectories may depend on the Python version, dependency versions and underlying numerical libraries.
+Reproduction in a different computational environment may therefore yield different MCMC trajectories and numerical summaries.
 
 ## Chapter 2 — multiple change-point model
 

@@ -9,7 +9,8 @@ As noted there, the generated GCLM chain files are not included in the repositor
 Also, note that some of the experiment scripts check whether the corresponding chain files already exist and do not rerun the sampler if this is the case.
 To rerun these experiments from scratch, the existing chain files must first be moved or removed.
 Finally, we emphasize that although random seeds are fixed throughout the numerical experiments, exact reproduction of the MCMC trajectories may depend on the Python version, dependency versions and underlying numerical libraries.
-Reproduction in a different computational environment may therefore yield different MCMC trajectories and numerical summaries.
+Exact reproducibility was verified for all five chains of one simulation configuration within the original computational environment.
+However, reproduction on a different machine yielded different MCMC outputs even when matching the Python and direct dependency versions.
 
 ## Chapter 2 — multiple change-point model
 
